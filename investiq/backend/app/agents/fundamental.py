@@ -10,7 +10,7 @@ def fundamental_agent(state: AgentState) -> dict:
     llm = get_llm(state)
     
     prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are an expert Fundamental Analyst. Analyze the company financials (P/E, Debt-to-Equity, Cash Flow, etc.) and provide a trading signal (BUY/HOLD/SELL) with reasoning. Your output must be valid JSON with keys: 'signal' and 'reasoning'."),
+        ("system", "You are an expert Fundamental Analyst. Analyze the company financials (P/E, forward P/E, revenue/earnings growth, profit/operating margins, ROE, Debt-to-Equity, Free Cash Flow) alongside Wall Street consensus (recommendationKey, targetMeanPrice vs currentPrice, numberOfAnalystOpinions). Note that temporary negative Free Cash Flow at high-growth mega-cap firms may reflect heavy CapEx reinvestment rather than financial distress—weigh growth, margins, balance sheet health, valuation, and analyst upside together. Provide a trading signal (BUY/HOLD/SELL) with concise reasoning. Your output must be valid JSON with keys: 'signal' and 'reasoning'."),
         ("human", "Symbol: {symbol}\nFundamentals: {fundamentals}")
     ])
     

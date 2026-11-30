@@ -1,5 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
 import './AnalyzePage.css';
 
 const MOCK_TRENDING = [
@@ -66,6 +75,11 @@ interface AgentAnalysis {
   reasoning: string;
 }
 
+interface PricePoint {
+  date: string;
+  close: number;
+}
+
 interface AnalysisResult {
   symbol: string;
   resolved_symbol: string;
@@ -78,6 +92,7 @@ interface AnalysisResult {
     sentiment_analysis?: AgentAnalysis;
     risk_analysis?: AgentAnalysis;
   };
+  price_history?: PricePoint[];
   risk_metrics?: Record<string, number | string>;
   sentiment_scores?: Record<string, number | string>;
   is_demo_mode?: boolean;
@@ -155,6 +170,101 @@ function ConfidenceBar({ value }: { value: number }) {
       </div>
       <div className="confidence-bar-track">
         <div className="confidence-bar-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function formatChartDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function StockTrendChart({ data, symbol }: { data: PricePoint[]; symbol: string }) {
+  if (!data || data.length < 2) return null;
+
+  const isIndian = symbol.endsWith('.NS') || symbol.endsWith('.BO');
+  const currency = isIndian ? '₹' : '$';
+  const firstClose = data[0].close;
+  const lastClose = data[data.length - 1].close;
+  const diff = lastClose - firstClose;
+  const pctChange = firstClose > 0 ? (diff / firstClose) * 100 : 0;
+  const isUp = diff >= 0;
+  const strokeColor = isUp ? '#1E9450' : '#E1673D';
+  const high3M = Math.max(...data.map(d => d.close));
+  const low3M = Math.min(...data.map(d => d.close));
+  const gradId = `trendGrad-${symbol.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+  return (
+    <div className="glass-card trend-chart-card">
+      <div className="trend-chart-header">
+        <div>
+          <div className="section-label" style={{ marginBottom: 4 }}>3-Month Price Trend</div>
+          <div className="trend-price-row">
+            <span className="trend-current-price">
+              {currency}{lastClose.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <span className={`trend-change-pill ${isUp ? 'up' : 'down'}`}>
+              {isUp ? '▲' : '▼'} {isUp ? '+' : ''}{pctChange.toFixed(2)}% (3M)
+            </span>
+          </div>
+        </div>
+        <div className="trend-range-stats">
+          <div><span>3M Low</span><strong>{currency}{low3M.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+          <div><span>3M High</span><strong>{currency}{high3M.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+        </div>
+      </div>
+
+      <div className="trend-chart-wrap">
+        <ResponsiveContainer width="100%" height={260}>
+          <AreaChart data={data} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeColor} stopOpacity={0.28} />
+                <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(42,40,32,0.08)" vertical={false} />
+            <XAxis
+              dataKey="date"
+              tickFormatter={formatChartDate}
+              minTickGap={28}
+              tick={{ fill: '#746E5E', fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              domain={['auto', 'auto']}
+              width={64}
+              tickFormatter={(v) => `${currency}${Number(v).toLocaleString()}`}
+              tick={{ fill: '#746E5E', fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              labelFormatter={(label) => formatChartDate(String(label))}
+              formatter={(value) => [`${currency}${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Close']}
+              contentStyle={{
+                background: '#FFFFFF',
+                border: '1px solid #E9E1CF',
+                borderRadius: 12,
+                boxShadow: '0 8px 24px rgba(42,40,32,0.12)',
+                color: '#2A2820',
+                fontSize: '0.85rem',
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey="close"
+              stroke={strokeColor}
+              strokeWidth={2.5}
+              fill={`url(#${gradId})`}
+              dot={false}
+              activeDot={{ r: 5, fill: strokeColor, stroke: '#FFFFFF', strokeWidth: 2 }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );
@@ -481,6 +591,14 @@ export default function AnalyzePage() {
                 </div>
               )}
             </div>
+
+            {/* 3-Month Price Trend Chart */}
+            {result.price_history && result.price_history.length > 1 && (
+              <StockTrendChart
+                data={result.price_history}
+                symbol={result.resolved_symbol || result.symbol}
+              />
+            )}
 
             {/* Sub-Agents Grid */}
             <div style={{ marginBottom: 12 }}>

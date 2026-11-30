@@ -11,6 +11,7 @@ class AgentState(TypedDict):
     fundamentals: Optional[Dict[str, Any]]
     
     # Engine Outputs
+    price_history: Optional[List[Dict[str, Any]]]
     risk_metrics: Optional[Dict[str, Any]]
     quant_indicators: Optional[Dict[str, Any]]
     sentiment_scores: Optional[Dict[str, Any]]

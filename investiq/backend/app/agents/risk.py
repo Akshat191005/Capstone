@@ -10,7 +10,7 @@ def risk_agent(state: AgentState) -> dict:
     llm = get_llm(state)
     
     prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are an expert Risk Manager. Analyze the VaR, Volatility, and Drawdown metrics and provide a trading signal (BUY/HOLD/SELL) with reasoning. Be very cautious of high volatility or VaR. Your output must be valid JSON with keys: 'signal' and 'reasoning'."),
+        ("system", "You are an expert Risk Manager. Analyze the annualized volatility, 95% VaR, and max drawdown metrics and provide a trading signal (BUY/HOLD/SELL) with reasoning. Calibrate risk realistically for equities: annualized volatility under ~25% is low-to-moderate, 25–40% is typical for large-cap growth/tech stocks (not automatically a reason to block buying if drawdown/VaR are manageable), and >45% or severe drawdown warrants strong caution. Your output must be valid JSON with keys: 'signal' and 'reasoning'."),
         ("human", "Symbol: {symbol}\nRisk Metrics: {risk}")
     ])
     

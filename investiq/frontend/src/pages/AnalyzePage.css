@@ -130,3 +130,72 @@
   box-shadow: 0 12px 28px -12px rgba(42,40,32,0.3);
   border-color: var(--terracotta);
 }
+
+.trend-chart-card {
+  padding: 24px 28px;
+  border-radius: 20px;
+  margin: 24px 0 32px;
+}
+
+.trend-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.trend-price-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.trend-current-price {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.trend-change-pill {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.trend-change-pill.up {
+  color: var(--green);
+  background: var(--green-bg);
+}
+
+.trend-change-pill.down {
+  color: var(--terracotta-dark);
+  background: #FDECE6;
+}
+
+.trend-range-stats {
+  display: flex;
+  gap: 20px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.trend-range-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.trend-range-stats strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.trend-chart-wrap {
+  width: 100%;
+  height: 260px;
+}

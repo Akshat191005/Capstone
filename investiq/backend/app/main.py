@@ -1,14 +1,26 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+from contextlib import asynccontextmanager
+import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.endpoints import router as api_router
+from app.orchestration.graph import get_sentiment_engine
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Pre-warm FinBERT in background so the first /api/analyze request doesn't pay load time
+    threading.Thread(target=get_sentiment_engine, daemon=True).start()
+    yield
+
 
 app = FastAPI(
     title="InvestIQ API",
     description="Autonomous multi-agent financial consensus API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Configure CORS for frontend access

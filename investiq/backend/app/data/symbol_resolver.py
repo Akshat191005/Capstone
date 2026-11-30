@@ -312,20 +312,23 @@ def resolve_symbol(query: str) -> Optional[str]:
         return None
 
     query = query.strip()
-    
-    # Step 1: Try as-is (it might already be a valid ticker like "RELIANCE.NS")
-    try:
-        ticker = yf.Ticker(query.upper())
-        hist = ticker.history(period="5d")
-        if not hist.empty:
-            return query.upper()
-    except Exception:
-        pass
-
-    # Step 2: Check known aliases (handles "mahindra", "nvidia", etc.)
+    upper = query.upper()
     normalized = _normalize(query)
+
+    # Step 1: Instant local lookup (known tickers and company aliases, 0ms)
+    if upper in TICKER_NAMES:
+        return upper
     if normalized in KNOWN_ALIASES:
         return KNOWN_ALIASES[normalized]
+
+    # Step 2: Try as-is via yfinance (for arbitrary valid tickers like "MSFT" or "INFY.BO")
+    try:
+        ticker = yf.Ticker(upper)
+        hist = ticker.history(period="5d")
+        if not hist.empty:
+            return upper
+    except Exception:
+        pass
 
     # Step 3: Use yfinance search API
     try:

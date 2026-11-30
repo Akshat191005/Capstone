@@ -1,7 +1,7 @@
 fastapi
 uvicorn
 yfinance
-duckduckgo-search
+ddgs
 pandas
 numpy
 scipy

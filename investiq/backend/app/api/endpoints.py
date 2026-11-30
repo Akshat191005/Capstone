@@ -16,6 +16,7 @@ class AnalyzeResponse(BaseModel):
     symbol: str
     resolved_symbol: str
     final_decision: Dict[str, Any]
+    price_history: List[Dict[str, Any]] = []
     risk_metrics: Optional[Dict[str, Any]]
     sentiment_scores: Optional[Dict[str, Any]]
     is_demo_mode: bool = False
@@ -80,6 +81,7 @@ async def analyze_stock(request: AnalyzeRequest):
             symbol=raw_input,          # original user input
             resolved_symbol=resolved,  # what was actually analyzed
             final_decision=final_decision,
+            price_history=result.get("price_history", []),
             risk_metrics=result.get("risk_metrics"),
             sentiment_scores=result.get("sentiment_scores"),
             is_demo_mode=is_demo
@@ -87,5 +89,16 @@ async def analyze_stock(request: AnalyzeRequest):
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        print(f"Server Error: {e}")
+        msg = str(e)
+        print(f"Server Error: {msg}")
+        if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate limit" in msg.lower():
+            raise HTTPException(
+                status_code=429,
+                detail="LLM API rate/quota limit reached. Please wait or provide another API key."
+            )
+        if "401" in msg or "403" in msg or "invalid api key" in msg.lower() or "api_key" in msg.lower():
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or unauthorized LLM API key."
+            )
         raise HTTPException(status_code=500, detail="Internal Server Error during analysis.")
